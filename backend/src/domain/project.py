@@ -10,7 +10,13 @@ from .settings import SPEC, parse_options
 __all__ = ['SPEC', 'analyze', 'demo_rows', 'normalize_rows']
 
 
-def analyze(rows, settings):
+def analyze(rows, settings, allocations=None):
+    """Analyze one dataset.
+
+    ``allocations`` are cells already booked on the same operating days — both
+    proposals still awaiting review and approved ones. They keep occupying the
+    day's per-batch supply; approved cells are also frozen into the output.
+    """
     options = parse_options(settings)
     rows = normalize_rows(rows)
     training = [row for row in rows if row['partition'] == 'train']
@@ -18,5 +24,5 @@ def analyze(rows, settings):
     pending = [row for row in rows if row['partition'] == 'pending']
     references = fit_reference(training, options['neighbors'])
     details, scores = evaluate(holdout, references, options)
-    cells = handover(pending, references, options)
-    return assemble(cells, details, scores, references)
+    cells, remeasure = handover(pending, references, options, allocations or [])
+    return assemble(cells, remeasure, details, scores, references)
